@@ -1,7 +1,7 @@
 #ifndef PS2_RECOMPILER_STUDIO_CPU_DECODER_H
 #define PS2_RECOMPILER_STUDIO_CPU_DECODER_H
 
-#include "../instruction.h"
+#include "instruction.h"
 
 namespace ps2::cpu {
 
