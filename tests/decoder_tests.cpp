@@ -1,4 +1,4 @@
-#include "../core/cpu/decoder.h"
+#include "../core/decoder.h"
 
 using namespace ps2::cpu;
 
