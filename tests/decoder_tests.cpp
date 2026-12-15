@@ -45,4 +45,6 @@ constexpr Instruction immediate{0x20000000u};
 static_assert(
     decode_format(immediate) == InstructionFormat::IMMEDIATE,
     "IMMEDIATE deve ser identificada corretamente"
-);
+);int main() {
+    return 0;
+}
