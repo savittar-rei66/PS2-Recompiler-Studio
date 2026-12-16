@@ -6,19 +6,22 @@
 
 #include "cpu_state.h"
 #include "../instruction.h"
+#include "../memory/ram.h"
 
 namespace ps2::cpu {
 
 enum class ExecutionResult {
     SUCCESS,
-    UNSUPPORTED_INSTRUCTION
+    UNSUPPORTED_INSTRUCTION,
+    MEMORY_ACCESS_FAILED
 };
 
 class Executor {
 public:
     static ExecutionResult execute(
         CpuState& state,
-        const Instruction& instruction
+        const Instruction& instruction,
+        memory::MainRam& ram
     ) {
         const std::uint8_t opcode = instruction.opcode();
         const std::uint8_t rs = instruction.rs();
@@ -37,51 +40,40 @@ public:
                 state.registers.read_gpr(rt).low
             );
 
+        const auto signed_immediate =
+            static_cast<std::int16_t>(immediate);
+
+        const std::uint32_t address =
+            source + static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(signed_immediate)
+            );
+
         std::uint32_t result = 0;
 
         if (opcode == 0x00) {
             switch (instruction.function()) {
-                case 0x00: // SLL
-                    result = target << shift;
-                    break;
+                case 0x00: result = target << shift; break;
+                case 0x02: result = target >> shift; break;
 
-                case 0x02: // SRL
-                    result = target >> shift;
-                    break;
-
-                case 0x03: // SRA
+                case 0x03:
                     result = static_cast<std::uint32_t>(
                         static_cast<std::int32_t>(target) >> shift
                     );
                     break;
 
-                case 0x21: // ADDU
-                    result = source + target;
-                    break;
+                case 0x21: result = source + target; break;
+                case 0x23: result = source - target; break;
+                case 0x24: result = source & target; break;
+                case 0x25: result = source | target; break;
+                case 0x26: result = source ^ target; break;
 
-                case 0x23: // SUBU
-                    result = source - target;
-                    break;
-
-                case 0x24: // AND
-                    result = source & target;
-                    break;
-
-                case 0x25: // OR
-                    result = source | target;
-                    break;
-
-                case 0x26: // XOR
-                    result = source ^ target;
-                    break;
-
-                case 0x2A: // SLT
+                case 0x2A:
                     result =
                         static_cast<std::int32_t>(source) <
                         static_cast<std::int32_t>(target) ? 1 : 0;
                     break;
 
-                case 0x2B: // SLTU
+                case 0x2B:
                     result = source < target ? 1 : 0;
                     break;
 
@@ -98,10 +90,8 @@ public:
         }
 
         switch (opcode) {
-            case 0x04: // BEQ
-            case 0x05: { // BNE
-                // Não permite agendar outro desvio
-                // enquanto existe um delay slot pendente.
+            case 0x04:
+            case 0x05: {
                 if (state.branch_pending) {
                     return ExecutionResult::UNSUPPORTED_INSTRUCTION;
                 }
@@ -109,9 +99,6 @@ public:
                 const bool equal = source == target;
                 const bool taken =
                     (opcode == 0x04) ? equal : !equal;
-
-                const auto signed_immediate =
-                    static_cast<std::int16_t>(immediate);
 
                 if (taken) {
                     const std::uint32_t offset =
@@ -122,7 +109,6 @@ public:
                     state.branch_target =
                         state.registers.pc + offset;
                 } else {
-                    // Continua normalmente após o delay slot.
                     state.branch_target =
                         state.registers.pc + 4;
                 }
@@ -131,43 +117,38 @@ public:
                 return ExecutionResult::SUCCESS;
             }
 
-            case 0x08: { // ADDI
-                const auto signed_immediate =
-                    static_cast<std::int16_t>(immediate);
-
-                result = source +
-                    static_cast<std::uint32_t>(
-                        static_cast<std::int32_t>(signed_immediate)
-                    );
-                break;
-            }
-
-            case 0x09: { // ADDIU
-                const auto signed_immediate =
-                    static_cast<std::int16_t>(immediate);
-
-                result = source +
-                    static_cast<std::uint32_t>(
-                        static_cast<std::int32_t>(signed_immediate)
-                    );
-                break;
-            }
-
-            case 0x0C: // ANDI
-                result = source & immediate;
+            case 0x08:
+            case 0x09:
+                result = address;
                 break;
 
-            case 0x0D: // ORI
-                result = source | immediate;
-                break;
-
-            case 0x0E: // XORI
-                result = source ^ immediate;
-                break;
-
-            case 0x0F: // LUI
+            case 0x0C: result = source & immediate; break;
+            case 0x0D: result = source | immediate; break;
+            case 0x0E: result = source ^ immediate; break;
+            case 0x0F:
                 result = static_cast<std::uint32_t>(immediate) << 16;
                 break;
+
+            case 0x23: { // LW
+                if (!ram.read32(address, result)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                state.registers.write_gpr(
+                    rt,
+                    Register128{result, 0}
+                );
+
+                return ExecutionResult::SUCCESS;
+            }
+
+            case 0x2B: { // SW
+                if (!ram.write32(address, target)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                return ExecutionResult::SUCCESS;
+            }
 
             default:
                 return ExecutionResult::UNSUPPORTED_INSTRUCTION;
