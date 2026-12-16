@@ -75,6 +75,16 @@ public:
                     result = source ^ target;
                     break;
 
+                case 0x2A: // SLT
+                    result =
+                        static_cast<std::int32_t>(source) <
+                        static_cast<std::int32_t>(target) ? 1 : 0;
+                    break;
+
+                case 0x2B: // SLTU
+                    result = source < target ? 1 : 0;
+                    break;
+
                 default:
                     return ExecutionResult::UNSUPPORTED_INSTRUCTION;
             }
