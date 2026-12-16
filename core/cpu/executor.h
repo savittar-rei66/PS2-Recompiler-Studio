@@ -103,7 +103,28 @@ public:
                 result = source | immediate;
                 break;
 
-            default:
+            case 0x09: { // ADDIU
+    const auto signed_immediate =
+        static_cast<std::int16_t>(immediate);
+
+    result = source +
+        static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(signed_immediate)
+        );
+    break;
+}
+
+case 0x0C: // ANDI
+    result = source & immediate;
+    break;
+
+case 0x0E: // XORI
+    result = source ^ immediate;
+    break;
+
+case 0x0F: // LUI
+    result = static_cast<std::uint32_t>(immediate) << 16;
+    break;default:
                 return ExecutionResult::UNSUPPORTED_INSTRUCTION;
         }
 
