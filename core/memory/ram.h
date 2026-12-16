@@ -14,6 +14,43 @@ public:
 
     MainRam() : data(RAM_SIZE, 0) {}
 
+    bool read8(std::uint32_t address, std::uint8_t& value) const {
+        if (address >= RAM_SIZE) return false;
+
+        value = data[address];
+        return true;
+    }
+
+    bool write8(std::uint32_t address, std::uint8_t value) {
+        if (address >= RAM_SIZE) return false;
+
+        data[address] = value;
+        return true;
+    }
+
+    bool read16(std::uint32_t address, std::uint16_t& value) const {
+        if (address > RAM_SIZE - 2 || address % 2 != 0) {
+            return false;
+        }
+
+        value =
+            static_cast<std::uint16_t>(data[address]) |
+            (static_cast<std::uint16_t>(data[address + 1]) << 8);
+
+        return true;
+    }
+
+    bool write16(std::uint32_t address, std::uint16_t value) {
+        if (address > RAM_SIZE - 2 || address % 2 != 0) {
+            return false;
+        }
+
+        data[address] = static_cast<std::uint8_t>(value);
+        data[address + 1] = static_cast<std::uint8_t>(value >> 8);
+
+        return true;
+    }
+
     bool read32(std::uint32_t address, std::uint32_t& value) const {
         if (address > RAM_SIZE - 4 || address % 4 != 0) {
             return false;
