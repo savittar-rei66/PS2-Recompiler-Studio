@@ -8,7 +8,6 @@
 
 namespace ps2::recompilation {
 
-// Builds a buffer of AArch64 instructions. This class does not execute code.
 class Arm64Emitter {
 public:
     void clear() {
@@ -33,18 +32,80 @@ public:
 
     // MOVZ Wd, #imm16
     bool emit_movz_w(std::uint8_t rd, std::uint16_t immediate) {
-        if (!valid_register(rd)) return false;
+        return emit_movz_w_shifted(rd, immediate, 0);
+    }
+
+    // MOVZ Wd, #imm16, LSL #shift
+    bool emit_movz_w_shifted(
+        std::uint8_t rd,
+        std::uint16_t immediate,
+        std::uint8_t shift
+    ) {
+        if (!valid_register(rd) || (shift != 0 && shift != 16)) {
+            return false;
+        }
+
+        const std::uint32_t hw = shift / 16;
+
         code.push_back(
             0x52800000u |
+            (hw << 21) |
             (static_cast<std::uint32_t>(immediate) << 5) |
             rd
         );
+
+        return true;
+    }
+
+    // MOVK Wd, #imm16, LSL #shift
+    bool emit_movk_w(
+        std::uint8_t rd,
+        std::uint16_t immediate,
+        std::uint8_t shift
+    ) {
+        if (!valid_register(rd) || (shift != 0 && shift != 16)) {
+            return false;
+        }
+
+        const std::uint32_t hw = shift / 16;
+
+        code.push_back(
+            0x72800000u |
+            (hw << 21) |
+            (static_cast<std::uint32_t>(immediate) << 5) |
+            rd
+        );
+
         return true;
     }
 
     // ADD Wd, Wn, Wm
     bool emit_add_w(std::uint8_t rd, std::uint8_t rn, std::uint8_t rm) {
         return emit_register_operation(0x0B000000u, rd, rn, rm);
+    }
+
+    // ADD Wd, Wn, #imm12
+    bool emit_add_imm_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate,
+        bool shift12 = false
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rn) ||
+            immediate > 4095) {
+            return false;
+        }
+
+        code.push_back(
+            0x11000000u |
+            (static_cast<std::uint32_t>(shift12) << 22) |
+            (static_cast<std::uint32_t>(immediate) << 10) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
     }
 
     // SUB Wd, Wn, Wm
