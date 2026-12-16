@@ -24,6 +24,7 @@ public:
         const std::uint8_t rs = instruction.rs();
         const std::uint8_t rt = instruction.rt();
         const std::uint8_t rd = instruction.rd();
+        const std::uint8_t shift = instruction.shift_amount();
         const std::uint16_t immediate = instruction.immediate();
 
         const std::uint32_t source =
@@ -40,6 +41,20 @@ public:
 
         if (opcode == 0x00) {
             switch (instruction.function()) {
+                case 0x00: // SLL
+                    result = target << shift;
+                    break;
+
+                case 0x02: // SRL
+                    result = target >> shift;
+                    break;
+
+                case 0x03: // SRA
+                    result = static_cast<std::uint32_t>(
+                        static_cast<std::int32_t>(target) >> shift
+                    );
+                    break;
+
                 case 0x21: // ADDU
                     result = source + target;
                     break;
