@@ -3,10 +3,18 @@
 #define PS2_RECOMPILER_STUDIO_CPU_H
 
 #include "cpu_state.h"
+#include "executor.h"
 #include "../instruction.h"
 #include "../memory/ram.h"
 
 namespace ps2::cpu {
+
+enum class CpuStepResult {
+    SUCCESS,
+    HALTED,
+    FETCH_FAILED,
+    UNSUPPORTED_INSTRUCTION
+};
 
 class Cpu {
 public:
@@ -29,9 +37,6 @@ public:
         return true;
     }
 
-    // Conclui o delay slot e aplica o destino do desvio.
-    // Deve ser chamado somente depois da execução da
-    // instrução que ocupa o delay slot.
     bool complete_delay_slot() {
         if (!state.branch_pending) {
             return false;
@@ -42,6 +47,36 @@ public:
         state.branch_target = 0;
 
         return true;
+    }
+
+    CpuStepResult step(const memory::MainRam& ram) {
+        if (state.halted) {
+            return CpuStepResult::HALTED;
+        }
+
+        // Verifica se a próxima instrução é um delay slot.
+        const bool executing_delay_slot = state.branch_pending;
+
+        Instruction instruction{};
+
+        if (!fetch_instruction(instruction, ram)) {
+            return CpuStepResult::FETCH_FAILED;
+        }
+
+        const ExecutionResult result =
+            Executor::execute(state, instruction);
+
+        if (result != ExecutionResult::SUCCESS) {
+            return CpuStepResult::UNSUPPORTED_INSTRUCTION;
+        }
+
+        // Aplica o destino somente depois de executar
+        // a instrução que ocupa o delay slot.
+        if (executing_delay_slot) {
+            complete_delay_slot();
+        }
+
+        return CpuStepResult::SUCCESS;
     }
 };
 
