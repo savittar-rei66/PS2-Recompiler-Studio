@@ -151,6 +151,42 @@ public:
             }
 
             case 0x24: { // LBU
+                
+            case 0x21: { // LH
+                std::uint16_t value = 0;
+
+                if (!ram.read16(address, value)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                const std::int32_t signed_value =
+                    static_cast<std::int16_t>(value);
+
+                state.registers.write_gpr(
+                    rt,
+                    Register128{
+                        static_cast<std::uint32_t>(signed_value), 0
+                    }
+                );
+
+                return ExecutionResult::SUCCESS;
+            }
+
+            case 0x25: { // LHU
+                std::uint16_t value = 0;
+
+                if (!ram.read16(address, value)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                state.registers.write_gpr(
+                    rt,
+                    Register128{value, 0}
+                );
+
+                return ExecutionResult::SUCCESS;
+            }
+
                 std::uint8_t value = 0;
 
                 if (!ram.read8(address, value)) {
