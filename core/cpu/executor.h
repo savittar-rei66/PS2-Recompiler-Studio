@@ -23,6 +23,7 @@ public:
         const std::uint8_t opcode = instruction.opcode();
         const std::uint8_t rs = instruction.rs();
         const std::uint8_t rt = instruction.rt();
+        const std::uint8_t rd = instruction.rd();
         const std::uint16_t immediate = instruction.immediate();
 
         const std::uint32_t source =
@@ -30,7 +31,46 @@ public:
                 state.registers.read_gpr(rs).low
             );
 
+        const std::uint32_t target =
+            static_cast<std::uint32_t>(
+                state.registers.read_gpr(rt).low
+            );
+
         std::uint32_t result = 0;
+
+        if (opcode == 0x00) {
+            switch (instruction.function()) {
+                case 0x21: // ADDU
+                    result = source + target;
+                    break;
+
+                case 0x23: // SUBU
+                    result = source - target;
+                    break;
+
+                case 0x24: // AND
+                    result = source & target;
+                    break;
+
+                case 0x25: // OR
+                    result = source | target;
+                    break;
+
+                case 0x26: // XOR
+                    result = source ^ target;
+                    break;
+
+                default:
+                    return ExecutionResult::UNSUPPORTED_INSTRUCTION;
+            }
+
+            state.registers.write_gpr(
+                rd,
+                Register128{result, 0}
+            );
+
+            return ExecutionResult::SUCCESS;
+        }
 
         switch (opcode) {
             case 0x08: { // ADDI
@@ -44,10 +84,9 @@ public:
                 break;
             }
 
-            case 0x0D: { // ORI
+            case 0x0D: // ORI
                 result = source | immediate;
                 break;
-            }
 
             default:
                 return ExecutionResult::UNSUPPORTED_INSTRUCTION;
