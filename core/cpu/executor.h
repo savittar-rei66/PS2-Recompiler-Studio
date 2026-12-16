@@ -98,6 +98,39 @@ public:
         }
 
         switch (opcode) {
+            case 0x04: // BEQ
+            case 0x05: { // BNE
+                // Não permite agendar outro desvio
+                // enquanto existe um delay slot pendente.
+                if (state.branch_pending) {
+                    return ExecutionResult::UNSUPPORTED_INSTRUCTION;
+                }
+
+                const bool equal = source == target;
+                const bool taken =
+                    (opcode == 0x04) ? equal : !equal;
+
+                const auto signed_immediate =
+                    static_cast<std::int16_t>(immediate);
+
+                if (taken) {
+                    const std::uint32_t offset =
+                        static_cast<std::uint32_t>(
+                            static_cast<std::int32_t>(signed_immediate)
+                        ) << 2;
+
+                    state.branch_target =
+                        state.registers.pc + offset;
+                } else {
+                    // Continua normalmente após o delay slot.
+                    state.branch_target =
+                        state.registers.pc + 4;
+                }
+
+                state.branch_pending = true;
+                return ExecutionResult::SUCCESS;
+            }
+
             case 0x08: { // ADDI
                 const auto signed_immediate =
                     static_cast<std::int16_t>(immediate);
