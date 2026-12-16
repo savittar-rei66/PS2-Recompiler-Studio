@@ -125,11 +125,11 @@ public:
             case 0x0C: result = source & immediate; break;
             case 0x0D: result = source | immediate; break;
             case 0x0E: result = source ^ immediate; break;
+
             case 0x0F:
                 result = static_cast<std::uint32_t>(immediate) << 16;
                 break;
 
-            
             case 0x20: { // LB
                 std::uint8_t value = 0;
 
@@ -151,7 +151,20 @@ public:
             }
 
             case 0x24: { // LBU
-                
+                std::uint8_t value = 0;
+
+                if (!ram.read8(address, value)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                state.registers.write_gpr(
+                    rt,
+                    Register128{value, 0}
+                );
+
+                return ExecutionResult::SUCCESS;
+            }
+
             case 0x21: { // LH
                 std::uint16_t value = 0;
 
@@ -176,20 +189,6 @@ public:
                 std::uint16_t value = 0;
 
                 if (!ram.read16(address, value)) {
-                    return ExecutionResult::MEMORY_ACCESS_FAILED;
-                }
-
-                state.registers.write_gpr(
-                    rt,
-                    Register128{value, 0}
-                );
-
-                return ExecutionResult::SUCCESS;
-            }
-
-                std::uint8_t value = 0;
-
-                if (!ram.read8(address, value)) {
                     return ExecutionResult::MEMORY_ACCESS_FAILED;
                 }
 
