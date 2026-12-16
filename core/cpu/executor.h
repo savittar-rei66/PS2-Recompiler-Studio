@@ -129,6 +129,42 @@ public:
                 result = static_cast<std::uint32_t>(immediate) << 16;
                 break;
 
+            
+            case 0x20: { // LB
+                std::uint8_t value = 0;
+
+                if (!ram.read8(address, value)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                const std::int32_t signed_value =
+                    static_cast<std::int8_t>(value);
+
+                state.registers.write_gpr(
+                    rt,
+                    Register128{
+                        static_cast<std::uint32_t>(signed_value), 0
+                    }
+                );
+
+                return ExecutionResult::SUCCESS;
+            }
+
+            case 0x24: { // LBU
+                std::uint8_t value = 0;
+
+                if (!ram.read8(address, value)) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                state.registers.write_gpr(
+                    rt,
+                    Register128{value, 0}
+                );
+
+                return ExecutionResult::SUCCESS;
+            }
+
             case 0x23: { // LW
                 if (!ram.read32(address, result)) {
                     return ExecutionResult::MEMORY_ACCESS_FAILED;
