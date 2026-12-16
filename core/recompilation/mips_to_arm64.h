@@ -21,15 +21,84 @@ public:
         const cpu::Instruction& instruction,
         Arm64Emitter& emitter
     ) {
-        if (instruction.opcode() != 0 ||
-            instruction.shift_amount() != 0) {
+        const std::uint8_t opcode = instruction.opcode();
+        const std::uint8_t rs = instruction.rs();
+        const std::uint8_t rt = instruction.rt();
+        const std::uint8_t rd = instruction.rd();
+
+        // MIPS register zero always contains zero.
+        if (opcode == 0) {
+            return translate_special(instruction, emitter);
+        }
+
+        // ADDIU: rt = rs + sign_extended(immediate)
+        if (opcode == 0x09) {
+            if (rt == 0) {
+                emitter.emit_nop();
+                return TranslationResult::SUCCESS;
+            }
+
+            if (rs == 0) {
+                return TranslationResult::UNSUPPORTED_INSTRUCTION;
+            }
+
+            const std::int32_t immediate =
+                static_cast<std::int16_t>(instruction.immediate());
+
+            const std::uint8_t arm_rt = rt - 1;
+            const std::uint8_t arm_rs = rs - 1;
+
+            if (immediate >= 0 && immediate <= 4095) {
+                return emitter.emit_add_imm_w(
+                    arm_rt,
+                    arm_rs,
+                    static_cast<std::uint16_t>(immediate)
+                ) ? TranslationResult::SUCCESS
+                  : TranslationResult::INVALID_REGISTER;
+            }
+
+            if (immediate < 0 && immediate >= -4095) {
+                return emitter.emit_sub_imm_w(
+                    arm_rt,
+                    arm_rs,
+                    static_cast<std::uint16_t>(-immediate)
+                ) ? TranslationResult::SUCCESS
+                  : TranslationResult::INVALID_REGISTER;
+            }
+
+            return TranslationResult::UNSUPPORTED_INSTRUCTION;
+        }
+
+        // LUI: rt = immediate << 16
+        if (opcode == 0x0F) {
+            if (rt == 0) {
+                emitter.emit_nop();
+                return TranslationResult::SUCCESS;
+            }
+
+            return emitter.emit_movz_w_shifted(
+                rt - 1,
+                instruction.immediate(),
+                16
+            ) ? TranslationResult::SUCCESS
+              : TranslationResult::INVALID_REGISTER;
+        }
+
+        return TranslationResult::UNSUPPORTED_INSTRUCTION;
+    }
+
+private:
+    static TranslationResult translate_special(
+        const cpu::Instruction& instruction,
+        Arm64Emitter& emitter
+    ) {
+        if (instruction.shift_amount() != 0) {
             return TranslationResult::UNSUPPORTED_INSTRUCTION;
         }
 
         const std::uint8_t rs = instruction.rs();
         const std::uint8_t rt = instruction.rt();
         const std::uint8_t rd = instruction.rd();
-
         const std::uint8_t function = instruction.function();
 
         switch (function) {
@@ -37,7 +106,7 @@ public:
             case 0x23: // SUBU
             case 0x24: // AND
             case 0x25: // OR
-            case 0x26: // XOR:
+            case 0x26: // XOR
                 break;
 
             default:
