@@ -213,6 +213,28 @@ public:
                 return ExecutionResult::SUCCESS;
             }
 
+            case 0x28: { // SB
+                if (!ram.write8(
+                    address,
+                    static_cast<std::uint8_t>(target)
+                )) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                return ExecutionResult::SUCCESS;
+            }
+
+            case 0x29: { // SH
+                if (!ram.write16(
+                    address,
+                    static_cast<std::uint16_t>(target)
+                )) {
+                    return ExecutionResult::MEMORY_ACCESS_FAILED;
+                }
+
+                return ExecutionResult::SUCCESS;
+            }
+
             case 0x2B: { // SW
                 if (!ram.write32(address, target)) {
                     return ExecutionResult::MEMORY_ACCESS_FAILED;
