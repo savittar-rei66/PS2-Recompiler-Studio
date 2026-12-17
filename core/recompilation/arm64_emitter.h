@@ -30,18 +30,17 @@ public:
         code.push_back(0xD65F03C0);
     }
 
-    // MOVZ Wd, #imm16
     bool emit_movz_w(std::uint8_t rd, std::uint16_t immediate) {
         return emit_movz_w_shifted(rd, immediate, 0);
     }
 
-    // MOVZ Wd, #imm16, LSL #shift
     bool emit_movz_w_shifted(
         std::uint8_t rd,
         std::uint16_t immediate,
         std::uint8_t shift
     ) {
-        if (!valid_register(rd) || (shift != 0 && shift != 16)) {
+        if (!valid_register(rd) ||
+            (shift != 0 && shift != 16)) {
             return false;
         }
 
@@ -57,13 +56,13 @@ public:
         return true;
     }
 
-    // MOVK Wd, #imm16, LSL #shift
     bool emit_movk_w(
         std::uint8_t rd,
         std::uint16_t immediate,
         std::uint8_t shift
     ) {
-        if (!valid_register(rd) || (shift != 0 && shift != 16)) {
+        if (!valid_register(rd) ||
+            (shift != 0 && shift != 16)) {
             return false;
         }
 
@@ -79,12 +78,10 @@ public:
         return true;
     }
 
-    // ADD Wd, Wn, Wm
     bool emit_add_w(std::uint8_t rd, std::uint8_t rn, std::uint8_t rm) {
         return emit_register_operation(0x0B000000u, rd, rn, rm);
     }
 
-    // ADD Wd, Wn, #imm12
     bool emit_add_imm_w(
         std::uint8_t rd,
         std::uint8_t rn,
@@ -96,7 +93,6 @@ public:
         );
     }
 
-    // SUB Wd, Wn, #imm12
     bool emit_sub_imm_w(
         std::uint8_t rd,
         std::uint8_t rn,
@@ -108,24 +104,53 @@ public:
         );
     }
 
-    // SUB Wd, Wn, Wm
     bool emit_sub_w(std::uint8_t rd, std::uint8_t rn, std::uint8_t rm) {
         return emit_register_operation(0x4B000000u, rd, rn, rm);
     }
 
-    // AND Wd, Wn, Wm
     bool emit_and_w(std::uint8_t rd, std::uint8_t rn, std::uint8_t rm) {
         return emit_register_operation(0x0A000000u, rd, rn, rm);
     }
 
-    // ORR Wd, Wn, Wm
     bool emit_orr_w(std::uint8_t rd, std::uint8_t rn, std::uint8_t rm) {
         return emit_register_operation(0x2A000000u, rd, rn, rm);
     }
 
-    // EOR Wd, Wn, Wm
     bool emit_eor_w(std::uint8_t rd, std::uint8_t rn, std::uint8_t rm) {
         return emit_register_operation(0x4A000000u, rd, rn, rm);
+    }
+
+    // AND Wd, Wn, #logical_immediate
+    bool emit_and_imm_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate
+    ) {
+        return emit_logical_immediate(
+            0x12000000u, rd, rn, immediate
+        );
+    }
+
+    // ORR Wd, Wn, #logical_immediate
+    bool emit_orr_imm_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate
+    ) {
+        return emit_logical_immediate(
+            0x32000000u, rd, rn, immediate
+        );
+    }
+
+    // EOR Wd, Wn, #logical_immediate
+    bool emit_eor_imm_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate
+    ) {
+        return emit_logical_immediate(
+            0x52000000u, rd, rn, immediate
+        );
     }
 
 private:
@@ -174,6 +199,95 @@ private:
             opcode |
             (static_cast<std::uint32_t>(shift12) << 22) |
             (static_cast<std::uint32_t>(immediate) << 10) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
+    }
+
+    static std::uint32_t rotate_right(
+        std::uint32_t value,
+        unsigned rotation,
+        unsigned width
+    ) {
+        const std::uint32_t mask =
+            (std::uint32_t{1} << width) - 1u;
+
+        rotation %= width;
+        value &= mask;
+
+        if (rotation == 0) {
+            return value;
+        }
+
+        return ((value >> rotation) |
+                (value << (width - rotation))) & mask;
+    }
+
+    static bool encode_logical_immediate(
+        std::uint16_t immediate,
+        std::uint32_t& encoded
+    ) {
+        const std::uint32_t value = immediate;
+
+        for (unsigned width = 2; width <= 32; width *= 2) {
+            for (unsigned ones = 1; ones < width; ++ones) {
+                const std::uint32_t element =
+                    (std::uint32_t{1} << ones) - 1u;
+
+                for (unsigned rotation = 0;
+                     rotation < width;
+                     ++rotation) {
+
+                    const std::uint32_t pattern =
+                        rotate_right(element, rotation, width);
+
+                    std::uint32_t expanded = 0;
+
+                    for (unsigned position = 0;
+                         position < 32;
+                         position += width) {
+                        expanded |= pattern << position;
+                    }
+
+                    if (expanded == value) {
+                        const std::uint32_t imms =
+                            ((~(width - 1u) << 1u) |
+                             (ones - 1u)) & 0x3Fu;
+
+                        encoded =
+                            (rotation << 16) |
+                            (imms << 10);
+
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    bool emit_logical_immediate(
+        std::uint32_t opcode,
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate
+    ) {
+        if (!valid_register(rd) || !valid_register(rn)) {
+            return false;
+        }
+
+        std::uint32_t fields = 0;
+
+        if (!encode_logical_immediate(immediate, fields)) {
+            return false;
+        }
+
+        code.push_back(
+            opcode |
+            fields |
             (static_cast<std::uint32_t>(rn) << 5) |
             rd
         );
