@@ -91,21 +91,21 @@ public:
         std::uint16_t immediate,
         bool shift12 = false
     ) {
-        if (!valid_register(rd) ||
-            !valid_register(rn) ||
-            immediate > 4095) {
-            return false;
-        }
-
-        code.push_back(
-            0x11000000u |
-            (static_cast<std::uint32_t>(shift12) << 22) |
-            (static_cast<std::uint32_t>(immediate) << 10) |
-            (static_cast<std::uint32_t>(rn) << 5) |
-            rd
+        return emit_immediate_operation(
+            0x11000000u, rd, rn, immediate, shift12
         );
+    }
 
-        return true;
+    // SUB Wd, Wn, #imm12
+    bool emit_sub_imm_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate,
+        bool shift12 = false
+    ) {
+        return emit_immediate_operation(
+            0x51000000u, rd, rn, immediate, shift12
+        );
     }
 
     // SUB Wd, Wn, Wm
@@ -150,6 +150,30 @@ private:
         code.push_back(
             opcode |
             (static_cast<std::uint32_t>(rm) << 16) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
+    }
+
+    bool emit_immediate_operation(
+        std::uint32_t opcode,
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint16_t immediate,
+        bool shift12
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rn) ||
+            immediate > 4095) {
+            return false;
+        }
+
+        code.push_back(
+            opcode |
+            (static_cast<std::uint32_t>(shift12) << 22) |
+            (static_cast<std::uint32_t>(immediate) << 10) |
             (static_cast<std::uint32_t>(rn) << 5) |
             rd
         );
