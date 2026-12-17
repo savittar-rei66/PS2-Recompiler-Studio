@@ -29,7 +29,7 @@ public:
             return translate_special(instruction, emitter);
         }
 
-        // ADDIU: rt = rs + sign_extended(immediate)
+        // ADDIU
         if (opcode == 0x09) {
             if (rt == 0) {
                 emitter.emit_nop();
@@ -44,7 +44,6 @@ public:
 
             const std::uint8_t arm_rt = rt - 1;
 
-            // $zero + immediate: materialize the constant.
             if (rs == 0) {
                 const std::uint32_t value =
                     static_cast<std::uint32_t>(immediate);
@@ -69,12 +68,10 @@ public:
             const std::uint8_t arm_rs = rs - 1;
 
             if (immediate == 0) {
-                if (!emitter.emit_add_imm_w(
-                        arm_rt, arm_rs, 0)) {
-                    return TranslationResult::INVALID_REGISTER;
-                }
-
-                return TranslationResult::SUCCESS;
+                return emitter.emit_add_imm_w(
+                    arm_rt, arm_rs, 0
+                ) ? TranslationResult::SUCCESS
+                  : TranslationResult::INVALID_REGISTER;
             }
 
             const bool negative = immediate < 0;
@@ -89,7 +86,6 @@ public:
             const std::uint16_t low =
                 static_cast<std::uint16_t>(magnitude & 0xFFFu);
 
-            // Split the signed immediate into two ARM64 operations.
             if (high != 0) {
                 const bool ok = negative
                     ? emitter.emit_sub_imm_w(
@@ -120,7 +116,69 @@ public:
             return TranslationResult::SUCCESS;
         }
 
-        // LUI: rt = immediate << 16
+        // ANDI, ORI and XORI
+        if (opcode == 0x0C ||
+            opcode == 0x0D ||
+            opcode == 0x0E) {
+
+            if (rt == 0) {
+                emitter.emit_nop();
+                return TranslationResult::SUCCESS;
+            }
+
+            const std::uint16_t immediate =
+                instruction.immediate();
+
+            const std::uint8_t arm_rt = rt - 1;
+
+            // Source is MIPS $zero.
+            if (rs == 0) {
+                if (opcode == 0x0C) {
+                    return emitter.emit_movz_w(arm_rt, 0)
+                        ? TranslationResult::SUCCESS
+                        : TranslationResult::INVALID_REGISTER;
+                }
+
+                return emitter.emit_movz_w(arm_rt, immediate)
+                    ? TranslationResult::SUCCESS
+                    : TranslationResult::INVALID_REGISTER;
+            }
+
+            const std::uint8_t arm_rs = rs - 1;
+
+            // Zero immediate special cases.
+            if (immediate == 0) {
+                if (opcode == 0x0C) {
+                    return emitter.emit_movz_w(arm_rt, 0)
+                        ? TranslationResult::SUCCESS
+                        : TranslationResult::INVALID_REGISTER;
+                }
+
+                return emitter.emit_add_imm_w(
+                    arm_rt, arm_rs, 0
+                ) ? TranslationResult::SUCCESS
+                  : TranslationResult::INVALID_REGISTER;
+            }
+
+            bool emitted = false;
+
+            if (opcode == 0x0C) {
+                emitted = emitter.emit_and_imm_w(
+                    arm_rt, arm_rs, immediate);
+            } else if (opcode == 0x0D) {
+                emitted = emitter.emit_orr_imm_w(
+                    arm_rt, arm_rs, immediate);
+            } else {
+                emitted = emitter.emit_eor_imm_w(
+                    arm_rt, arm_rs, immediate);
+            }
+
+            return emitted
+                ? TranslationResult::SUCCESS
+                : TranslationResult::UNSUPPORTED_INSTRUCTION;
+        }
+
+        // LUI
         if (opcode == 0x0F) {
             if (rt == 0) {
                 emitter.emit_nop();
