@@ -211,8 +211,10 @@ private:
         unsigned rotation,
         unsigned width
     ) {
-        const std::uint32_t mask =
-            (std::uint32_t{1} << width) - 1u;
+       const std::uint32_t mask =
+    width == 32
+        ? 0xFFFFFFFFu
+        : (std::uint32_t{1} << width) - 1u;
 
         rotation %= width;
         value &= mask;
