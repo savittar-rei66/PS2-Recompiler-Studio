@@ -38,6 +38,31 @@ int main() {
     assert(Executor::execute(state, xor_inst) == ExecutionResult::SUCCESS);
     assert(state.registers.read_gpr(3).low == 15);
 
+        // ADDI: 10 + 7 = 17
+    Instruction addi{0x20230007};
+    assert(Executor::execute(state, addi, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(3).low == 17);
+
+    // ANDI
+    state.registers.write_gpr(1, {0xFF, 0});
+    Instruction andi{0x3022000F};
+    assert(Executor::execute(state, andi, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(2).low == 0x0F);
+
+    // ORI
+    Instruction ori{0x342200F0};
+    assert(Executor::execute(state, ori, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(2).low == 0xF0);
+
+    // XORI
+    Instruction xori{0x382200FF};
+    assert(Executor::execute(state, xori, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(2).low == 0xFF);
+
+    // LUI
+    Instruction lui{0x3C070001};
+    assert(Executor::execute(state, lui, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(7).low == 0x00010000);
     std::cout << "Todos os testes do executor passaram!\n";
 
     return 0;
