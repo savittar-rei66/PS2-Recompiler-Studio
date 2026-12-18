@@ -51,6 +51,13 @@ int main() {
     assert(state.registers.read_gpr(3).low == 15);
     // ANDI
       // ADD com overflow
+        // SUB
+    state.registers.write_gpr(1, {15, 0});
+    state.registers.write_gpr(2, {5, 0});
+
+    Instruction sub{0x00221822};
+    assert(Executor::execute(state, sub, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(3).low == 10);
     state.registers.write_gpr(1, {0x7FFFFFFF, 0});
     state.registers.write_gpr(2, {1, 0});
 
