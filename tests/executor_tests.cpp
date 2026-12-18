@@ -42,7 +42,23 @@ int main() {
     Instruction addi{0x20230007};
     assert(Executor::execute(state, addi, ram) == ExecutionResult::SUCCESS);
     assert(state.registers.read_gpr(3).low == 17);
-    // ADD
+       // ADD
+    state.registers.write_gpr(1, {10, 0});
+    state.registers.write_gpr(2, {5, 0});
+
+    Instruction add{0x00221820};
+    assert(Executor::execute(state, add, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(3).low == 15);
+
+    // ADD com overflow
+    state.registers.write_gpr(1, {0x7FFFFFFF, 0});
+    state.registers.write_gpr(2, {1, 0});
+
+    Instruction add_overflow{0x00221820};
+    assert(
+        Executor::execute(state, add_overflow, ram) ==
+        ExecutionResult::UNSUPPORTED_INSTRUCTION
+    ); // ADD
     state.registers.write_gpr(1, {10, 0});
     state.registers.write_gpr(2, {5, 0});
 
