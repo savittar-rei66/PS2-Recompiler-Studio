@@ -50,6 +50,15 @@ int main() {
     assert(Executor::execute(state, add, ram) == ExecutionResult::SUCCESS);
     assert(state.registers.read_gpr(3).low == 15);
     // ANDI
+      // ADD com overflow
+    state.registers.write_gpr(1, {0x7FFFFFFF, 0});
+    state.registers.write_gpr(2, {1, 0});
+
+    Instruction add_overflow{0x00221820};
+    assert(
+        Executor::execute(state, add_overflow, ram) ==
+        ExecutionResult::UNSUPPORTED_INSTRUCTION
+    );
     state.registers.write_gpr(1, {0xFF, 0});
     Instruction andi{0x3022000F};
     assert(Executor::execute(state, andi, ram) == ExecutionResult::SUCCESS);
