@@ -60,7 +60,17 @@ int main() {
     assert(state.registers.read_gpr(3).low == 10);
     state.registers.write_gpr(1, {0x7FFFFFFF, 0});
     state.registers.write_gpr(2, {1, 0});
+    
+    // SUB com overflow
+    state.registers.write_gpr(1, {0x80000000, 0});
+    state.registers.write_gpr(2, {1, 0});
 
+    Instruction sub_overflow{0x00221822};
+
+    assert(
+        Executor::execute(state, sub_overflow, ram) ==
+        ExecutionResult::UNSUPPORTED_INSTRUCTION
+    );
     Instruction add_overflow{0x00221820};
     assert(
         Executor::execute(state, add_overflow, ram) ==
