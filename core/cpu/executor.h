@@ -1,7 +1,9 @@
-case 0x08: { // ADDI
+case 0x20: { // ADD
     const std::int64_t sum =
         static_cast<std::int32_t>(source) +
-        static_cast<std::int64_t>(signed_immediate);
+        static_cast<std::int64_t>(
+            static_cast<std::int32_t>(target)
+        );
 
     if (sum < INT32_MIN || sum > INT32_MAX) {
         return ExecutionResult::UNSUPPORTED_INSTRUCTION;
@@ -13,6 +15,6 @@ case 0x08: { // ADDI
     break;
 }
 
-case 0x09: // ADDIU
-    result = address;
+case 0x21: // ADDU
+    result = source + target;
     break;
