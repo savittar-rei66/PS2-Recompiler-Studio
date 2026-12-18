@@ -42,7 +42,13 @@ int main() {
     Instruction addi{0x20230007};
     assert(Executor::execute(state, addi, ram) == ExecutionResult::SUCCESS);
     assert(state.registers.read_gpr(3).low == 17);
+    // ADD
+    state.registers.write_gpr(1, {10, 0});
+    state.registers.write_gpr(2, {5, 0});
 
+    Instruction add{0x00221820};
+    assert(Executor::execute(state, add, ram) == ExecutionResult::SUCCESS);
+    assert(state.registers.read_gpr(3).low == 15);
     // ANDI
     state.registers.write_gpr(1, {0xFF, 0});
     Instruction andi{0x3022000F};
