@@ -66,7 +66,19 @@ int main() {
     state.registers.write_gpr(2, {1, 0});
 
     Instruction sub_overflow{0x00221822};
+    
+    // SUBU
+    state.registers.write_gpr(1, {15, 0});
+    state.registers.write_gpr(2, {5, 0});
 
+    Instruction subu{0x00221823};
+
+    assert(
+        Executor::execute(state, subu, ram) ==
+        ExecutionResult::SUCCESS
+    );
+
+    assert(state.registers.read_gpr(3).low == 10);
     assert(
         Executor::execute(state, sub_overflow, ram) ==
         ExecutionResult::UNSUPPORTED_INSTRUCTION
