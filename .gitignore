@@ -1,0 +1,8 @@
+
+# Compiled test binaries
+/*_tests
+/*_tests_new
+/*_test
+*.o
+*.out
+/build/

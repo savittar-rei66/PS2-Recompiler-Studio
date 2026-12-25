@@ -1,4 +1,3 @@
-
 #include "../core/cpu/executor.h"
 
 #include <cassert>
@@ -9,121 +8,90 @@ using namespace ps2::cpu;
 
 int main() {
     CpuState state{};
+    ps2::memory::MainRam ram{};
 
-    // ADDU: 10 + 5 = 15
-    state.registers.write_gpr(1, {10, 0});
-    state.registers.write_gpr(2, {5, 0});
+    auto test = [&](const char* name,
+                    std::uint32_t instruction,
+                    std::uint32_t source,
+                    std::uint32_t target,
+                    std::uint32_t expected,
+                    ExecutionResult expected_status =
+                        ExecutionResult::SUCCESS) {
 
-    Instruction addu{0x00221821};
-    assert(Executor::execute(state, addu) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 15);
+        state.registers.write_gpr(1, {source, 0});
+        state.registers.write_gpr(2, {target, 0});
+        state.registers.write_gpr(3, {0x12345678, 0});
 
-    // SUBU: 10 - 5 = 5
-    Instruction subu{0x00221823};
-    assert(Executor::execute(state, subu) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 5);
+        Instruction inst{instruction};
 
-    // AND: 10 AND 5 = 0
-    Instruction and_inst{0x00221824};
-    assert(Executor::execute(state, and_inst) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 0);
+        assert(
+            Executor::execute(state, inst, ram)
+            == expected_status
+        );
 
-    // OR: 10 OR 5 = 15
-    Instruction or_inst{0x00221825};
-    assert(Executor::execute(state, or_inst) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 15);
+        assert(state.registers.read_gpr(3).low == expected);
 
-    // XOR: 10 XOR 5 = 15
-    Instruction xor_inst{0x00221826};
-    assert(Executor::execute(state, xor_inst) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 15);
+        std::cout << "[OK] " << name << "\n";
+    };
 
-        // ADDI: 10 + 7 = 17
-    Instruction addi{0x20230007};
-    assert(Executor::execute(state, addi, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 17);
-       // ADD
-    state.registers.write_gpr(1, {10, 0});
-    state.registers.write_gpr(2, {5, 0});
+    const auto overflow =
+        ExecutionResult::UNSUPPORTED_INSTRUCTION;
 
-    Instruction add{0x00221820};
-    assert(Executor::execute(state, add, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 15);
+    // Arithmetic
+    test("ADD", 0x00221820, 10, 5, 15);
+    test("ADDU", 0x00221821, 10, 5, 15);
+    test("SUB", 0x00221822, 15, 5, 10);
+    test("SUBU", 0x00221823, 15, 5, 10);
 
-    // ADD com overflow
-    state.registers.write_gpr(1, {0x7FFFFFFF, 0});
-    state.registers.write_gpr(2, {1, 0});
+    // Overflow
+    test("ADD positive overflow",
+         0x00221820, 0x7FFFFFFF, 1,
+         0x12345678, overflow);
 
-    Instruction add_overflow{0x00221820};
-    assert(
-        Executor::execute(state, add_overflow, ram) ==
-        ExecutionResult::UNSUPPORTED_INSTRUCTION
-    ); // ADD
-    state.registers.write_gpr(1, {10, 0});
-    state.registers.write_gpr(2, {5, 0});
+    test("ADD negative overflow",
+         0x00221820, 0x80000000, 0xFFFFFFFF,
+         0x12345678, overflow);
 
-    Instruction add{0x00221820};
-    assert(Executor::execute(state, add, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 15);
-    // ANDI
-      // ADD com overflow
-        // SUB
-    state.registers.write_gpr(1, {15, 0});
-    state.registers.write_gpr(2, {5, 0});
+    test("SUB negative overflow",
+         0x00221822, 0x80000000, 1,
+         0x12345678, overflow);
 
-    Instruction sub{0x00221822};
-    assert(Executor::execute(state, sub, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(3).low == 10);
-    state.registers.write_gpr(1, {0x7FFFFFFF, 0});
-    state.registers.write_gpr(2, {1, 0});
-    
-    // SUB com overflow
-    state.registers.write_gpr(1, {0x80000000, 0});
-    state.registers.write_gpr(2, {1, 0});
+    test("SUB positive overflow",
+         0x00221822, 0x7FFFFFFF, 0xFFFFFFFF,
+         0x12345678, overflow);
 
-    Instruction sub_overflow{0x00221822};
-    
-    // SUBU
-    state.registers.write_gpr(1, {15, 0});
-    state.registers.write_gpr(2, {5, 0});
+    // Unsigned wraparound
+    test("ADDU wraparound",
+         0x00221821, 0xFFFFFFFF, 1, 0);
 
-    Instruction subu{0x00221823};
+    test("SUBU wraparound",
+         0x00221823, 0, 1, 0xFFFFFFFF);
 
-    assert(
-        Executor::execute(state, subu, ram) ==
-        ExecutionResult::SUCCESS
-    );
+    // Immediate arithmetic
+    test("ADDI", 0x20230007, 10, 0, 17);
+    test("ADDIU", 0x24230007, 10, 0, 17);
 
-    assert(state.registers.read_gpr(3).low == 10);
-    assert(
-        Executor::execute(state, sub_overflow, ram) ==
-        ExecutionResult::UNSUPPORTED_INSTRUCTION
-    );
-    Instruction add_overflow{0x00221820};
-    assert(
-        Executor::execute(state, add_overflow, ram) ==
-        ExecutionResult::UNSUPPORTED_INSTRUCTION
-    );
-    state.registers.write_gpr(1, {0xFF, 0});
-    Instruction andi{0x3022000F};
-    assert(Executor::execute(state, andi, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(2).low == 0x0F);
+    test("ADDI overflow",
+         0x20230001, 0x7FFFFFFF, 0,
+         0x12345678, overflow);
 
-    // ORI
-    Instruction ori{0x342200F0};
-    assert(Executor::execute(state, ori, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(2).low == 0xF0);
+    test("ADDIU wraparound",
+         0x24230001, 0xFFFFFFFF, 0, 0);
 
-    // XORI
-    Instruction xori{0x382200FF};
-    assert(Executor::execute(state, xori, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(2).low == 0xFF);
+    // Logical instructions
+    test("AND", 0x00221824, 10, 5, 0);
+    test("OR", 0x00221825, 10, 5, 15);
+    test("XOR", 0x00221826, 10, 5, 15);
 
-    // LUI
-    Instruction lui{0x3C070001};
-    assert(Executor::execute(state, lui, ram) == ExecutionResult::SUCCESS);
-    assert(state.registers.read_gpr(7).low == 0x00010000);
-    std::cout << "Todos os testes do executor passaram!\n";
+    // Immediate logical instructions
+    test("ANDI", 0x3023000F, 0xFF, 0, 0x0F);
+    test("ORI", 0x342300F0, 0x0F, 0, 0xFF);
+    test("XORI", 0x382300FF, 0xFF, 0, 0);
+
+    // Load upper immediate
+    test("LUI", 0x3C030001, 0, 0, 0x00010000);
+
+    std::cout << "\nTodos os testes do executor passaram!\n";
 
     return 0;
 }
