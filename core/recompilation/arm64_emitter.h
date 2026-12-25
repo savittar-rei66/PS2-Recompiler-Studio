@@ -120,6 +120,70 @@ public:
         return emit_register_operation(0x4A000000u, rd, rn, rm);
     }
 
+    bool emit_lsl_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint8_t shift
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rn) || shift > 31) {
+            return false;
+        }
+
+        const std::uint32_t immr = (32u - shift) & 31u;
+        const std::uint32_t imms = 31u - shift;
+
+        code.push_back(
+            0x53000000u |
+            (immr << 16) |
+            (imms << 10) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
+    }
+
+    bool emit_lsr_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint8_t shift
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rn) || shift > 31) {
+            return false;
+        }
+
+        code.push_back(
+            0x53007C00u |
+            (static_cast<std::uint32_t>(shift) << 16) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
+    }
+
+    bool emit_asr_w(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint8_t shift
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rn) || shift > 31) {
+            return false;
+        }
+
+        code.push_back(
+            0x13007C00u |
+            (static_cast<std::uint32_t>(shift) << 16) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
+    }
+
     // AND Wd, Wn, #logical_immediate
     bool emit_and_imm_w(
         std::uint8_t rd,

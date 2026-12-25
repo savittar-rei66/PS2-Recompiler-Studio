@@ -201,14 +201,55 @@ private:
         const cpu::Instruction& instruction,
         Arm64Emitter& emitter
     ) {
-        if (instruction.shift_amount() != 0) {
-            return TranslationResult::UNSUPPORTED_INSTRUCTION;
-        }
+
 
         const std::uint8_t rs = instruction.rs();
         const std::uint8_t rt = instruction.rt();
         const std::uint8_t rd = instruction.rd();
         const std::uint8_t function = instruction.function();
+
+        if (function == 0x00 ||
+            function == 0x02 ||
+            function == 0x03) {
+
+            if (rs != 0) {
+                return TranslationResult::UNSUPPORTED_INSTRUCTION;
+            }
+
+            if (rd == 0) {
+                emitter.emit_nop();
+                return TranslationResult::SUCCESS;
+            }
+
+            const std::uint8_t dest = rd - 1;
+            const std::uint8_t shift = instruction.shift_amount();
+
+            if (rt == 0) {
+                return emitter.emit_movz_w(dest, 0)
+                    ? TranslationResult::SUCCESS
+                    : TranslationResult::INVALID_REGISTER;
+            }
+
+            const std::uint8_t source = rt - 1;
+
+            bool ok = false;
+
+            if (function == 0x00) {
+                ok = emitter.emit_lsl_w(dest, source, shift);
+            } else if (function == 0x02) {
+                ok = emitter.emit_lsr_w(dest, source, shift);
+            } else {
+                ok = emitter.emit_asr_w(dest, source, shift);
+            }
+
+            return ok
+                ? TranslationResult::SUCCESS
+                : TranslationResult::INVALID_REGISTER;
+        }
+
+        if (instruction.shift_amount() != 0) {
+            return TranslationResult::UNSUPPORTED_INSTRUCTION;
+        }
 
         switch (function) {
             case 0x21:
@@ -228,7 +269,23 @@ private:
         }
 
         if (rs == 0 || rt == 0) {
-            return TranslationResult::UNSUPPORTED_INSTRUCTION;
+            const std::uint8_t dest = rd - 1;
+            bool ok = false;
+
+            if ((rs == 0 && rt == 0) || function == 0x24) {
+                ok = emitter.emit_movz_w(dest, 0);
+            } else if (function == 0x23 && rs == 0) {
+                return TranslationResult::UNSUPPORTED_INSTRUCTION;
+            } else {
+                const std::uint8_t source =
+                    rs == 0 ? rt - 1 : rs - 1;
+
+                ok = emitter.emit_add_imm_w(dest, source, 0);
+            }
+
+            return ok
+                ? TranslationResult::SUCCESS
+                : TranslationResult::INVALID_REGISTER;
         }
 
         const std::uint8_t arm_rd = rd - 1;

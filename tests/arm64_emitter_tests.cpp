@@ -1,0 +1,104 @@
+#include "../core/recompilation/arm64_emitter.h"
+
+#include <cassert>
+#include <iostream>
+
+using namespace ps2::recompilation;
+
+int main() {
+    Arm64Emitter emitter;
+
+    auto check = [&](const char* name, std::uint32_t expected) {
+        assert(emitter.size() == 1);
+        assert(emitter.instructions()[0] == expected);
+        emitter.clear();
+        std::cout << "[OK] " << name << "\n";
+    };
+
+    assert(emitter.emit_lsl_w(2, 1, 4));
+    check("LSL", 0x531C6C22);
+
+    assert(emitter.emit_lsr_w(2, 1, 4));
+    check("LSR", 0x53047C22);
+
+    assert(emitter.emit_asr_w(2, 1, 4));
+    check("ASR", 0x13047C22);
+
+    assert(emitter.emit_lsl_w(2, 1, 0));
+    check("LSL zero shift", 0x53007C22);
+
+    assert(emitter.emit_lsl_w(2, 1, 31));
+    check("LSL maximum shift", 0x53010022);
+
+    assert(!emitter.emit_lsl_w(2, 1, 32));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid shift amount\n";
+
+    emitter.emit_nop();
+    check("NOP", 0xD503201F);
+
+    emitter.emit_ret();
+    check("RET", 0xD65F03C0);
+
+    assert(emitter.emit_movz_w(0, 42));
+    check("MOVZ", 0x52800540);
+
+    assert(emitter.emit_movz_w_shifted(0, 1, 16));
+    check("MOVZ shifted", 0x52A00020);
+
+    assert(emitter.emit_movk_w(0, 1, 16));
+    check("MOVK", 0x72A00020);
+
+    assert(emitter.emit_add_w(2, 0, 1));
+    check("ADD register", 0x0B010002);
+
+    assert(emitter.emit_sub_w(2, 0, 1));
+    check("SUB register", 0x4B010002);
+
+    assert(emitter.emit_and_w(2, 0, 1));
+    check("AND register", 0x0A010002);
+
+    assert(emitter.emit_orr_w(2, 0, 1));
+    check("ORR register", 0x2A010002);
+
+    assert(emitter.emit_eor_w(2, 0, 1));
+    check("EOR register", 0x4A010002);
+
+    assert(emitter.emit_add_imm_w(2, 0, 7));
+    check("ADD immediate", 0x11001C02);
+
+    assert(emitter.emit_sub_imm_w(2, 0, 7));
+    check("SUB immediate", 0x51001C02);
+
+    assert(emitter.emit_add_imm_w(2, 0, 1, true));
+    check("ADD shifted immediate", 0x11400402);
+
+    assert(emitter.emit_and_imm_w(2, 0, 0xFF));
+    check("AND immediate", 0x12001C02);
+
+    assert(emitter.emit_orr_imm_w(2, 0, 0xFF));
+    check("ORR immediate", 0x32001C02);
+
+    assert(emitter.emit_eor_imm_w(2, 0, 0xFF));
+    check("EOR immediate", 0x52001C02);
+
+    assert(!emitter.emit_add_w(31, 0, 1));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid register\n";
+
+    assert(!emitter.emit_add_imm_w(0, 1, 4096));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid immediate\n";
+
+    assert(!emitter.emit_movk_w(0, 1, 8));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid shift\n";
+
+    assert(!emitter.emit_and_imm_w(0, 1, 0x1234));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Unsupported logical immediate\n";
+
+    std::cout << "\nTodos os testes ARM64 passaram!\n";
+
+    return 0;
+}
