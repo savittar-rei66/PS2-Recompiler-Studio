@@ -1,5 +1,5 @@
 #include "../core/recompilation/aot_exporter.h"
-#include "../core/recompilation/register_access.h"
+#include "../core/recompilation/state_based_translator.h"
 
 #include <fstream>
 #include <iostream>
@@ -13,11 +13,11 @@ int main(int argc, char** argv) {
 
     Arm64Emitter emitter;
 
-    if (!RegisterAccess::load32(emitter, 1, 9) ||
-        !RegisterAccess::load32(emitter, 2, 10) ||
-        !emitter.emit_add_w(11, 9, 10) ||
-        !RegisterAccess::store32_signed(
-            emitter, 3, 11)) {
+    ps2::cpu::Instruction instruction{};
+    instruction.raw = 0x00221821;
+
+    if (!StateBasedTranslator::translate(
+            instruction, emitter)) {
         return 1;
     }
 
@@ -26,10 +26,11 @@ int main(int argc, char** argv) {
     std::ofstream output(argv[1]);
 
     if (!AotExporter::write_assembly(
-        output, emitter)) {
+            output, emitter)) {
         return 1;
     }
 
+    std::cout << "[OK] MIPS instruction translated\n";
     std::cout << "[OK] Native block generated\n";
     std::cout << "ARM64 instructions: "
               << emitter.size() << "\n";
