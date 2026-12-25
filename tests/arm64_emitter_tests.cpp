@@ -34,6 +34,21 @@ int main() {
     assert(emitter.size() == 0);
     std::cout << "[OK] Invalid shift amount\n";
 
+    assert(emitter.emit_neg_w(2, 1));
+    check("NEG", 0x4B0103E2);
+
+    assert(emitter.emit_cmp_w(0, 1));
+    check("CMP", 0x6B01001F);
+
+    assert(emitter.emit_cmp_w(31, 1));
+    check("CMP WZR", 0x6B0103FF);
+
+    assert(emitter.emit_cset_lt_w(2));
+    check("CSET LT", 0x1A9FA7E2);
+
+    assert(emitter.emit_cset_lo_w(2));
+    check("CSET LO", 0x1A9F27E2);
+
     emitter.emit_nop();
     check("NOP", 0xD503201F);
 

@@ -251,6 +251,30 @@ private:
             return TranslationResult::UNSUPPORTED_INSTRUCTION;
         }
 
+        // SLT and SLTU
+        if (function == 0x2A || function == 0x2B) {
+            if (rd == 0) {
+                emitter.emit_nop();
+                return TranslationResult::SUCCESS;
+            }
+
+            const std::uint8_t dest = rd - 1;
+            const std::uint8_t lhs = rs == 0 ? 31 : rs - 1;
+            const std::uint8_t rhs = rt == 0 ? 31 : rt - 1;
+
+            if (!emitter.emit_cmp_w(lhs, rhs)) {
+                return TranslationResult::INVALID_REGISTER;
+            }
+
+            const bool ok = function == 0x2A
+                ? emitter.emit_cset_lt_w(dest)
+                : emitter.emit_cset_lo_w(dest);
+
+            return ok
+                ? TranslationResult::SUCCESS
+                : TranslationResult::INVALID_REGISTER;
+        }
+
         switch (function) {
             case 0x21:
             case 0x23:
@@ -275,7 +299,7 @@ private:
             if ((rs == 0 && rt == 0) || function == 0x24) {
                 ok = emitter.emit_movz_w(dest, 0);
             } else if (function == 0x23 && rs == 0) {
-                return TranslationResult::UNSUPPORTED_INSTRUCTION;
+                ok = emitter.emit_neg_w(dest, rt - 1);
             } else {
                 const std::uint8_t source =
                     rs == 0 ? rt - 1 : rs - 1;

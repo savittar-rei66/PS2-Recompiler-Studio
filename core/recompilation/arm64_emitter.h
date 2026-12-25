@@ -184,6 +184,59 @@ public:
         return true;
     }
 
+    bool emit_neg_w(
+        std::uint8_t rd,
+        std::uint8_t rm
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rm)) {
+            return false;
+        }
+
+        code.push_back(
+            0x4B0003E0u |
+            (static_cast<std::uint32_t>(rm) << 16) |
+            rd
+        );
+
+        return true;
+    }
+
+    bool emit_cmp_w(
+        std::uint8_t rn,
+        std::uint8_t rm
+    ) {
+        if (rn > 31 || rm > 31) {
+            return false;
+        }
+
+        code.push_back(
+            0x6B00001Fu |
+            (static_cast<std::uint32_t>(rm) << 16) |
+            (static_cast<std::uint32_t>(rn) << 5)
+        );
+
+        return true;
+    }
+
+    bool emit_cset_lt_w(std::uint8_t rd) {
+        if (!valid_register(rd)) {
+            return false;
+        }
+
+        code.push_back(0x1A9FA7E0u | rd);
+        return true;
+    }
+
+    bool emit_cset_lo_w(std::uint8_t rd) {
+        if (!valid_register(rd)) {
+            return false;
+        }
+
+        code.push_back(0x1A9F27E0u | rd);
+        return true;
+    }
+
     // AND Wd, Wn, #logical_immediate
     bool emit_and_imm_w(
         std::uint8_t rd,

@@ -71,6 +71,27 @@ int main() {
     test("XOR zero target",
          0x00201826, {0x11000002});
 
+    test("SUBU zero source",
+         0x00021823, {0x4B0103E2});
+
+    test("SUBU zero source same destination",
+         0x00021023, {0x4B0103E1});
+
+    test("SLT",
+         0x0022182A, {0x6B01001F, 0x1A9FA7E2});
+
+    test("SLTU",
+         0x0022182B, {0x6B01001F, 0x1A9F27E2});
+
+    test("SLT zero source",
+         0x0002182A, {0x6B0103FF, 0x1A9FA7E2});
+
+    test("SLTU zero target",
+         0x0020182B, {0x6B1F001F, 0x1A9F27E2});
+
+    test("SLT zero destination",
+         0x0022002A, {0xD503201F});
+
     test("ADDU", 0x00221821, {0x0B010002});
     test("SUBU", 0x00221823, {0x4B010002});
     test("AND",  0x00221824, {0x0A010002});
