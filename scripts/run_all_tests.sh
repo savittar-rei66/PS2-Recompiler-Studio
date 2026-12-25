@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+BUILD="${BUILD:-$HOME/ps2-test-build}"
+
+mkdir -p "$BUILD"
+
+CXX="${CXX:-clang++}"
+
+FLAGS=(-std=c++17 -Wall -Wextra -I.)
+
+SUITES=0
+
+for source in tests/*_tests.cpp; do
+    name=$(basename "$source" .cpp)
+
+    echo
+    echo "===== $name ====="
+
+    "$CXX" "${FLAGS[@]}" \
+        "$source" -o "$BUILD/$name"
+
+    "$BUILD/$name"
+
+    SUITES=$((SUITES + 1))
+
+    echo "[PASSOU] $name"
+done
+
+if [ "$(uname -m)" != "aarch64" ]; then
+    echo "Native tests require ARM64."
+    exit 1
+fi
+
+run_native() {
+    local generator="$1"
+    local test="$2"
+    local name="$3"
+
+    echo
+    echo "===== $name ====="
+
+    "$CXX" "${FLAGS[@]}" \
+        "$generator" -o "$BUILD/generate_$name"
+
+    "$BUILD/generate_$name" "$BUILD/$name.S"
+
+    "$CXX" -c "$BUILD/$name.S" \
+        -o "$BUILD/$name.o"
+
+    "$CXX" "${FLAGS[@]}" \
+        "$test" "$BUILD/$name.o" \
+        -o "$BUILD/$name"
+
+    "$BUILD/$name"
+
+    SUITES=$((SUITES + 1))
+
+    echo "[PASSOU] $name"
+}
+
+run_native \
+    tools/generate_native_block.cpp \
+    tests/native/native_block_test.cpp \
+    native_block
+
+run_native \
+    tools/generate_native_suite.cpp \
+    tests/native/native_suite_test.cpp \
+    native_suite
+
+run_native \
+    tools/generate_native_program.cpp \
+    tests/native/native_program_test.cpp \
+    native_program
+
+echo
+echo "===== native_chain ====="
+
+"$CXX" "${FLAGS[@]}" \
+    tools/generate_native_chain.cpp \
+    -o "$BUILD/generate_native_chain"
+
+"$BUILD/generate_native_chain" \
+    "$BUILD/native_chain.S" \
+    "$BUILD/native_chain_metadata.h"
+
+"$CXX" -c "$BUILD/native_chain.S" \
+    -o "$BUILD/native_chain.o"
+
+"$CXX" "${FLAGS[@]}" -I"$BUILD" \
+    tests/native/native_chain_test.cpp \
+    "$BUILD/native_chain.o" \
+    -o "$BUILD/native_chain_test"
+
+"$BUILD/native_chain_test"
+
+SUITES=$((SUITES + 1))
+
+echo "[PASSOU] native_chain"
+
+echo
+echo "================================"
+echo "Total suites passed: $SUITES"
+echo "ALL TESTS PASSED"
+echo "================================"
