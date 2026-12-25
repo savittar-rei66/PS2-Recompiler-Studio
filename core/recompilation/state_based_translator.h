@@ -22,7 +22,8 @@ public:
         const auto function = raw & 0x3F;
 
         if (opcode != 0) {
-            return false;
+            return translate_immediate(
+                raw, emitter);
         }
 
         constexpr auto source = RegisterLayout::SOURCE;
@@ -168,6 +169,128 @@ public:
                 return false;
         }
     }
+private:
+    static bool translate_immediate(
+        std::uint32_t raw,
+        Arm64Emitter& emitter
+    ) {
+        const auto opcode = (raw >> 26) & 0x3F;
+        const auto rs = (raw >> 21) & 0x1F;
+        const auto rt = (raw >> 16) & 0x1F;
+
+        const auto imm =
+            static_cast<std::uint16_t>(raw);
+
+        constexpr auto source = RegisterLayout::SOURCE;
+        constexpr auto result = RegisterLayout::RESULT;
+        constexpr auto temp = RegisterLayout::TEMP;
+
+        switch (opcode) {
+            case 0x09:
+            case 0x0A:
+            case 0x0B:
+            case 0x0C:
+            case 0x0D:
+            case 0x0E:
+                break;
+
+            case 0x0F:
+                if (rs != 0) {
+                    return false;
+                }
+                break;
+
+            default:
+                return false;
+        }
+
+        if (rt == 0) {
+            return true;
+        }
+
+        // LUI
+        if (opcode == 0x0F) {
+            return emitter.emit_movz_w_shifted(
+                       result, imm, 16) &&
+                   RegisterAccess::store32_signed(
+                       emitter, rt, result);
+        }
+
+        // ADDIU
+        if (opcode == 0x09) {
+            if (!RegisterAccess::load32(
+                    emitter, rs, source) ||
+                !emitter.emit_movz_w(temp, imm)) {
+                return false;
+            }
+
+            if ((imm & 0x8000u) != 0) {
+                if (!emitter.emit_movk_w(
+                        temp, 0xFFFF, 16)) {
+                    return false;
+                }
+            }
+
+            return emitter.emit_add_w(
+                       result, source, temp) &&
+                   RegisterAccess::store32_signed(
+                       emitter, rt, result);
+        }
+
+        if (!RegisterAccess::load64(
+                emitter, rs, source) ||
+            !emitter.emit_movz_w(temp, imm)) {
+            return false;
+        }
+
+        // SLTI and SLTIU
+        if (opcode == 0x0A || opcode == 0x0B) {
+            if ((imm & 0x8000u) != 0) {
+                if (!emitter.emit_movk_w(
+                        temp, 0xFFFF, 16) ||
+                    !emitter.emit_sxtw(temp, temp)) {
+                    return false;
+                }
+            }
+
+            if (!emitter.emit_cmp_x(source, temp)) {
+                return false;
+            }
+
+            const bool ok = opcode == 0x0A
+                ? emitter.emit_cset_lt_w(result)
+                : emitter.emit_cset_lo_w(result);
+
+            return ok &&
+                RegisterAccess::store64(
+                    emitter, rt, result);
+        }
+
+        // ANDI, ORI and XORI
+        bool ok = false;
+
+        switch (opcode) {
+            case 0x0C:
+                ok = emitter.emit_and_x(
+                    result, source, temp);
+                break;
+
+            case 0x0D:
+                ok = emitter.emit_orr_x(
+                    result, source, temp);
+                break;
+
+            case 0x0E:
+                ok = emitter.emit_eor_x(
+                    result, source, temp);
+                break;
+        }
+
+        return ok &&
+            RegisterAccess::store64(
+                emitter, rt, result);
+    }
+
 };
 
 } // namespace ps2::recompilation
