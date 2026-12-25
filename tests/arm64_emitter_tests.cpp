@@ -49,6 +49,39 @@ int main() {
     assert(emitter.emit_cset_lo_w(2));
     check("CSET LO", 0x1A9F27E2);
 
+    assert(emitter.emit_ldr_w(9, 0, 16));
+    check("LDR W", 0xB9401009);
+
+    assert(emitter.emit_ldr_x(9, 0, 16));
+    check("LDR X", 0xF9400809);
+
+    assert(emitter.emit_str_w(11, 0, 48));
+    check("STR W", 0xB900300B);
+
+    assert(emitter.emit_str_x(11, 0, 48));
+    check("STR X", 0xF900180B);
+
+    assert(emitter.emit_sxtw(11, 11));
+    check("SXTW", 0x93407D6B);
+
+    assert(emitter.emit_ldr_x(9, 0, 0));
+    check("LDR zero offset", 0xF9400009);
+
+    assert(emitter.emit_ldr_x(9, 0, 32760));
+    check("LDR maximum offset", 0xF97FFC09);
+
+    assert(!emitter.emit_ldr_x(9, 0, 3));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid alignment\n";
+
+    assert(!emitter.emit_str_x(11, 0, 32768));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid memory offset\n";
+
+    assert(!emitter.emit_ldr_x(32, 0, 16));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid memory register\n";
+
     emitter.emit_nop();
     check("NOP", 0xD503201F);
 

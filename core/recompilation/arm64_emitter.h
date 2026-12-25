@@ -237,6 +237,60 @@ public:
         return true;
     }
 
+    bool emit_ldr_w(
+        std::uint8_t rt,
+        std::uint8_t rn,
+        std::uint32_t offset
+    ) {
+        return emit_memory_operation(
+            0xB9400000u, rt, rn, offset, 4);
+    }
+
+    bool emit_ldr_x(
+        std::uint8_t rt,
+        std::uint8_t rn,
+        std::uint32_t offset
+    ) {
+        return emit_memory_operation(
+            0xF9400000u, rt, rn, offset, 8);
+    }
+
+    bool emit_str_w(
+        std::uint8_t rt,
+        std::uint8_t rn,
+        std::uint32_t offset
+    ) {
+        return emit_memory_operation(
+            0xB9000000u, rt, rn, offset, 4);
+    }
+
+    bool emit_str_x(
+        std::uint8_t rt,
+        std::uint8_t rn,
+        std::uint32_t offset
+    ) {
+        return emit_memory_operation(
+            0xF9000000u, rt, rn, offset, 8);
+    }
+
+    bool emit_sxtw(
+        std::uint8_t rd,
+        std::uint8_t rn
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rn)) {
+            return false;
+        }
+
+        code.push_back(
+            0x93407C00u |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rd
+        );
+
+        return true;
+    }
+
     // AND Wd, Wn, #logical_immediate
     bool emit_and_imm_w(
         std::uint8_t rd,
@@ -272,6 +326,32 @@ public:
 
 private:
     std::vector<std::uint32_t> code;
+
+    bool emit_memory_operation(
+        std::uint32_t opcode,
+        std::uint8_t rt,
+        std::uint8_t rn,
+        std::uint32_t offset,
+        std::uint32_t scale
+    ) {
+        if (!valid_register(rt) ||
+            !valid_register(rn) ||
+            offset % scale != 0 ||
+            offset / scale > 4095) {
+            return false;
+        }
+
+        code.push_back(
+            opcode |
+            ((offset / scale) << 10) |
+            (static_cast<std::uint32_t>(rn) << 5) |
+            rt
+        );
+
+        return true;
+    }
+
+
 
     static constexpr bool valid_register(std::uint8_t reg) {
         return reg < 31;
