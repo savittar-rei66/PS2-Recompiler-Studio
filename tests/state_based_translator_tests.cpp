@@ -33,6 +33,61 @@ int main() {
         std::cout << "[OK] " << name << "\n";
     };
 
+    test("State AND 64-bit", 0x00221824, {
+        0xF9400809,
+        0xF940100A,
+        0x8A0A012B,
+        0xF900180B
+    });
+
+    test("State OR 64-bit", 0x00221825, {
+        0xF9400809,
+        0xF940100A,
+        0xAA0A012B,
+        0xF900180B
+    });
+
+    test("State XOR 64-bit", 0x00221826, {
+        0xF9400809,
+        0xF940100A,
+        0xCA0A012B,
+        0xF900180B
+    });
+
+    test("State NOR 64-bit", 0x00221827, {
+        0xF9400809,
+        0xF940100A,
+        0xAA0A012B,
+        0xAA2B03EB,
+        0xF900180B
+    });
+
+    test("State SLT 64-bit", 0x0022182A, {
+        0xF9400809,
+        0xF940100A,
+        0xEB0A013F,
+        0x1A9FA7EB,
+        0xF900180B
+    });
+
+    test("State SLTU 64-bit", 0x0022182B, {
+        0xF9400809,
+        0xF940100A,
+        0xEB0A013F,
+        0x1A9F27EB,
+        0xF900180B
+    });
+
+    test("State OR zero source", 0x00021825, {
+        0x52800009,
+        0xF940100A,
+        0xAA0A012B,
+        0xF900180B
+    });
+
+    test("State AND zero destination",
+        0x00220024, {});
+
     test("State ADDU", 0x00221821, {
         0xB9401009,
         0xB940200A,

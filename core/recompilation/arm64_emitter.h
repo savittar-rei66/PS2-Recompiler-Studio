@@ -291,6 +291,69 @@ public:
         return true;
     }
 
+    bool emit_and_x(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint8_t rm
+    ) {
+        return emit_register_operation(
+            0x8A000000u, rd, rn, rm);
+    }
+
+    bool emit_orr_x(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint8_t rm
+    ) {
+        return emit_register_operation(
+            0xAA000000u, rd, rn, rm);
+    }
+
+    bool emit_eor_x(
+        std::uint8_t rd,
+        std::uint8_t rn,
+        std::uint8_t rm
+    ) {
+        return emit_register_operation(
+            0xCA000000u, rd, rn, rm);
+    }
+
+    bool emit_mvn_x(
+        std::uint8_t rd,
+        std::uint8_t rm
+    ) {
+        if (!valid_register(rd) ||
+            !valid_register(rm)) {
+            return false;
+        }
+
+        code.push_back(
+            0xAA2003E0u |
+            (static_cast<std::uint32_t>(rm) << 16) |
+            rd
+        );
+
+        return true;
+    }
+
+    bool emit_cmp_x(
+        std::uint8_t rn,
+        std::uint8_t rm
+    ) {
+        if (!valid_register(rn) ||
+            !valid_register(rm)) {
+            return false;
+        }
+
+        code.push_back(
+            0xEB00001Fu |
+            (static_cast<std::uint32_t>(rm) << 16) |
+            (static_cast<std::uint32_t>(rn) << 5)
+        );
+
+        return true;
+    }
+
     // AND Wd, Wn, #logical_immediate
     bool emit_and_imm_w(
         std::uint8_t rd,

@@ -30,6 +30,72 @@ public:
         constexpr auto result = RegisterLayout::RESULT;
 
         switch (function) {
+            case 0x24:
+            case 0x25:
+            case 0x26:
+            case 0x27:
+            case 0x2A:
+            case 0x2B: {
+                if (sa != 0) {
+                    return false;
+                }
+
+                if (rd == 0) {
+                    return true;
+                }
+
+                if (!RegisterAccess::load64(
+                        emitter, rs, source) ||
+                    !RegisterAccess::load64(
+                        emitter, rt, target)) {
+                    return false;
+                }
+
+                bool ok = false;
+
+                switch (function) {
+                    case 0x24:
+                        ok = emitter.emit_and_x(
+                            result, source, target);
+                        break;
+
+                    case 0x25:
+                        ok = emitter.emit_orr_x(
+                            result, source, target);
+                        break;
+
+                    case 0x26:
+                        ok = emitter.emit_eor_x(
+                            result, source, target);
+                        break;
+
+                    case 0x27:
+                        ok = emitter.emit_orr_x(
+                            result, source, target) &&
+                             emitter.emit_mvn_x(
+                            result, result);
+                        break;
+
+                    case 0x2A:
+                        ok = emitter.emit_cmp_x(
+                            source, target) &&
+                             emitter.emit_cset_lt_w(
+                            result);
+                        break;
+
+                    case 0x2B:
+                        ok = emitter.emit_cmp_x(
+                            source, target) &&
+                             emitter.emit_cset_lo_w(
+                            result);
+                        break;
+                }
+
+                return ok &&
+                    RegisterAccess::store64(
+                        emitter, rd, result);
+            }
+
             case 0x21:
             case 0x23: {
                 if (sa != 0) {

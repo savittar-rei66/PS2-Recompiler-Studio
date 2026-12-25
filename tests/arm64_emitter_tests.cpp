@@ -82,6 +82,25 @@ int main() {
     assert(emitter.size() == 0);
     std::cout << "[OK] Invalid memory register\n";
 
+    assert(emitter.emit_and_x(11, 9, 10));
+    check("AND X", 0x8A0A012B);
+
+    assert(emitter.emit_orr_x(11, 9, 10));
+    check("ORR X", 0xAA0A012B);
+
+    assert(emitter.emit_eor_x(11, 9, 10));
+    check("EOR X", 0xCA0A012B);
+
+    assert(emitter.emit_mvn_x(11, 11));
+    check("MVN X", 0xAA2B03EB);
+
+    assert(emitter.emit_cmp_x(9, 10));
+    check("CMP X", 0xEB0A013F);
+
+    assert(!emitter.emit_and_x(32, 9, 10));
+    assert(emitter.size() == 0);
+    std::cout << "[OK] Invalid X register\n";
+
     emitter.emit_nop();
     check("NOP", 0xD503201F);
 
