@@ -168,6 +168,35 @@ SUITES=$((SUITES + 1))
 echo "[PASSOU] native_branch"
 echo
 
+
+echo "===== native_control_flow ====="
+
+"$CXX" "${FLAGS[@]}" \
+    tools/generate_native_control_flow.cpp \
+    -o "$BUILD/generate_native_control_flow"
+
+"$BUILD/generate_native_control_flow" \
+    "$BUILD/native_control_flow.S" \
+    "$BUILD/native_control_flow_metadata.h"
+
+"$CXX" -c \
+    "$BUILD/native_control_flow.S" \
+    -o "$BUILD/native_control_flow.o"
+
+"$CXX" "${FLAGS[@]}" \
+    -I"$BUILD" \
+    tests/native/native_control_flow_test.cpp \
+    core/recompilation/native_memory_helper.cpp \
+    "$BUILD/native_control_flow.o" \
+    -o "$BUILD/native_control_flow_test"
+
+"$BUILD/native_control_flow_test"
+
+SUITES=$((SUITES + 1))
+
+echo "[PASSOU] native_control_flow"
+echo
+
 echo "===== native_chain ====="
 
 "$CXX" "${FLAGS[@]}" \

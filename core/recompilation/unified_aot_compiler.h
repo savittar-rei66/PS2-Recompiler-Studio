@@ -2,6 +2,7 @@
 #define PS2_UNIFIED_AOT_COMPILER_H
 
 #include "memory_aot_compiler.h"
+#include "branch_aot_compiler.h"
 #include "addressed_block_compiler.h"
 #include "aot_exporter.h"
 
@@ -16,7 +17,9 @@ struct CompiledAotBlock {
     BlockMetadata metadata{};
     std::string symbol;
     std::string assembly;
+
     bool memory = false;
+    bool branch = false;
 };
 
 class UnifiedAotCompiler {
@@ -37,9 +40,29 @@ public:
         std::ostringstream assembly;
 
         MemoryInstruction memory{};
+        BranchInstruction branch{};
 
-        if (MemoryInstruction::decode(
-                instructions.front(), memory)) {
+        if (BranchInstruction::decode(
+                instructions.front(), branch)) {
+
+            if (instructions.size() != 2) {
+                return false;
+            }
+
+            if (!BranchAotCompiler::compile(
+                    pc,
+                    instructions[0],
+                    instructions[1],
+                    symbol,
+                    assembly,
+                    result.metadata)) {
+                return false;
+            }
+
+            result.branch = true;
+
+        } else if (MemoryInstruction::decode(
+                       instructions.front(), memory)) {
 
             if (instructions.size() != 1) {
                 return false;

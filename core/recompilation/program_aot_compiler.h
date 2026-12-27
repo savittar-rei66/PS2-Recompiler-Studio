@@ -2,6 +2,7 @@
 #define PS2_PROGRAM_AOT_COMPILER_H
 
 #include "unified_aot_compiler.h"
+#include "control_flow_analyzer.h"
 
 namespace ps2::recompilation {
 
@@ -12,42 +13,29 @@ public:
         const std::vector<std::uint32_t>& instructions,
         std::vector<CompiledAotBlock>& output
     ) {
-        BlockMetadata program{};
+        ControlFlowAnalysis analysis{};
 
-        if (!BlockMetadata::create(
+        if (!ControlFlowAnalyzer::analyze(
                 start_pc,
-                instructions.size(),
-                program)) {
+                instructions,
+                analysis)) {
             return false;
         }
 
         std::vector<CompiledAotBlock> blocks;
 
-        std::size_t index = 0;
-        std::uint32_t pc = start_pc;
+        blocks.reserve(analysis.blocks.size());
 
-        while (index < instructions.size()) {
-            std::vector<std::uint32_t> group;
+        for (const auto& flow : analysis.blocks) {
+            const auto first =
+                instructions.begin() +
+                flow.first_index;
 
-            MemoryInstruction memory{};
+            const auto last =
+                first + flow.instruction_count;
 
-            if (MemoryInstruction::decode(
-                    instructions[index], memory)) {
-
-                group.push_back(
-                    instructions[index++]);
-
-            } else {
-                while (index < instructions.size()) {
-                    if (MemoryInstruction::decode(
-                            instructions[index], memory)) {
-                        break;
-                    }
-
-                    group.push_back(
-                        instructions[index++]);
-                }
-            }
+            std::vector<std::uint32_t> group(
+                first, last);
 
             CompiledAotBlock block{};
 
@@ -56,17 +44,29 @@ public:
                 std::to_string(blocks.size());
 
             if (!UnifiedAotCompiler::compile(
-                    pc, group, symbol, block)) {
+                    flow.start_pc,
+                    group,
+                    symbol,
+                    block)) {
                 return false;
             }
 
-            pc = block.metadata.end_pc;
+            if (block.metadata.instruction_count !=
+                flow.instruction_count) {
+                return false;
+            }
+
+            if (block.branch !=
+                (flow.kind == FlowBlockKind::BRANCH)) {
+                return false;
+            }
+
+            if (block.memory !=
+                (flow.kind == FlowBlockKind::MEMORY)) {
+                return false;
+            }
 
             blocks.push_back(std::move(block));
-        }
-
-        if (pc != program.end_pc) {
-            return false;
         }
 
         output = std::move(blocks);
