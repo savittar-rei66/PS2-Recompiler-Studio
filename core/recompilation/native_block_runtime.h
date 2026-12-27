@@ -74,7 +74,9 @@ public:
             return NativeBlockStatus::MEMORY_ACCESS_FAILED;
         }
 
-        state.registers.pc = metadata.end_pc;
+        if (!metadata.dynamic_pc) {
+            state.registers.pc = metadata.end_pc;
+        }
 
         state.instruction_count +=
             metadata.instruction_count;

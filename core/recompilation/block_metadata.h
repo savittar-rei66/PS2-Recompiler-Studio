@@ -12,6 +12,7 @@ struct BlockMetadata {
     std::uint32_t end_pc = 0;
     std::size_t instruction_count = 0;
     std::size_t arm64_count = 0;
+    bool dynamic_pc = false;
 
     static bool create(
         std::uint32_t start,

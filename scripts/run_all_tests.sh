@@ -140,6 +140,34 @@ SUITES=$((SUITES + 1))
 echo "[PASSOU] native_mixed"
 echo
 
+
+echo "===== native_branch ====="
+
+"$CXX" "${FLAGS[@]}" \
+    tools/generate_native_branch.cpp \
+    -o "$BUILD/generate_native_branch"
+
+"$BUILD/generate_native_branch" \
+    "$BUILD/native_branch.S" \
+    "$BUILD/native_branch_metadata.h"
+
+"$CXX" -c \
+    "$BUILD/native_branch.S" \
+    -o "$BUILD/native_branch.o"
+
+"$CXX" "${FLAGS[@]}" \
+    -I"$BUILD" \
+    tests/native/native_branch_test.cpp \
+    "$BUILD/native_branch.o" \
+    -o "$BUILD/native_branch_test"
+
+"$BUILD/native_branch_test"
+
+SUITES=$((SUITES + 1))
+
+echo "[PASSOU] native_branch"
+echo
+
 echo "===== native_chain ====="
 
 "$CXX" "${FLAGS[@]}" \
