@@ -16,7 +16,8 @@ enum class NativeBlockStatus {
     CPU_HALTED,
     PC_MISMATCH,
     PENDING_BRANCH,
-    COUNTER_OVERFLOW
+    COUNTER_OVERFLOW,
+    MEMORY_ACCESS_FAILED
 };
 
 class NativeBlockRuntime {
@@ -46,6 +47,10 @@ public:
             return NativeBlockStatus::CPU_HALTED;
         }
 
+        if (state.memory_fault != cpu::MemoryFault::NONE) {
+            return NativeBlockStatus::MEMORY_ACCESS_FAILED;
+        }
+
         if (state.branch_pending) {
             return NativeBlockStatus::PENDING_BRANCH;
         }
@@ -64,6 +69,10 @@ public:
         }
 
         function(&state);
+
+        if (state.memory_fault != cpu::MemoryFault::NONE) {
+            return NativeBlockStatus::MEMORY_ACCESS_FAILED;
+        }
 
         state.registers.pc = metadata.end_pc;
 
