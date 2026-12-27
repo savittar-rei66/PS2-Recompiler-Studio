@@ -84,6 +84,33 @@ run_native \
     native_call
 
 echo
+
+echo "===== native_memory_aot ====="
+
+"$CXX" "${FLAGS[@]}" \
+    tools/generate_native_memory.cpp \
+    -o "$BUILD/generate_native_memory"
+
+"$BUILD/generate_native_memory" \
+    "$BUILD/native_memory_aot.S"
+
+"$CXX" -c \
+    "$BUILD/native_memory_aot.S" \
+    -o "$BUILD/native_memory_aot.o"
+
+"$CXX" "${FLAGS[@]}" \
+    tests/native/native_memory_aot_test.cpp \
+    core/recompilation/native_memory_helper.cpp \
+    "$BUILD/native_memory_aot.o" \
+    -o "$BUILD/native_memory_aot_test"
+
+"$BUILD/native_memory_aot_test"
+
+SUITES=$((SUITES + 1))
+
+echo "[PASSOU] native_memory_aot"
+echo
+
 echo "===== native_chain ====="
 
 "$CXX" "${FLAGS[@]}" \
