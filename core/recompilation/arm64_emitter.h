@@ -10,6 +10,63 @@ namespace ps2::recompilation {
 
 class Arm64Emitter {
 public:
+    bool emit_blr(std::uint8_t rn) {
+        if (rn >= 31) {
+            return false;
+        }
+
+        code.push_back(
+            0xD63F0000u |
+            (static_cast<std::uint32_t>(rn) << 5));
+
+        return true;
+    }
+
+    void emit_save_state_and_lr() {
+        // STP X0, X30, [SP, #-16]!
+        code.push_back(0xA9BF7BE0u);
+    }
+
+    void emit_restore_state_and_lr() {
+        // LDP X0, X30, [SP], #16
+        code.push_back(0xA8C17BE0u);
+    }
+
+    bool emit_mov_x(
+        std::uint8_t rd,
+        std::uint8_t rm
+    ) {
+        if (rd >= 31 || rm >= 31) {
+            return false;
+        }
+
+        code.push_back(
+            0xAA0003E0u |
+            (static_cast<std::uint32_t>(rm) << 16) |
+            rd);
+
+        return true;
+    }
+
+    bool emit_mov_w(
+        std::uint8_t rd,
+        std::uint8_t rm
+    ) {
+        if (rd >= 31 || rm >= 31) {
+            return false;
+        }
+
+        code.push_back(
+            0x2A0003E0u |
+            (static_cast<std::uint32_t>(rm) << 16) |
+            rd);
+
+        return true;
+    }
+
+private:
+
+public:
     void clear() {
         code.clear();
     }

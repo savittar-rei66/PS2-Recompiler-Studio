@@ -78,6 +78,12 @@ run_native \
     native_program
 
 echo
+run_native \
+    tools/generate_native_call.cpp \
+    tests/native/native_call_test.cpp \
+    native_call
+
+echo
 echo "===== native_chain ====="
 
 "$CXX" "${FLAGS[@]}" \
