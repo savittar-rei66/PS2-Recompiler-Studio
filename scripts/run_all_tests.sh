@@ -111,6 +111,35 @@ SUITES=$((SUITES + 1))
 echo "[PASSOU] native_memory_aot"
 echo
 
+
+echo "===== native_mixed ====="
+
+"$CXX" "${FLAGS[@]}" \
+    tools/generate_native_mixed.cpp \
+    -o "$BUILD/generate_native_mixed"
+
+"$BUILD/generate_native_mixed" \
+    "$BUILD/native_mixed.S" \
+    "$BUILD/native_mixed_metadata.h"
+
+"$CXX" -c \
+    "$BUILD/native_mixed.S" \
+    -o "$BUILD/native_mixed.o"
+
+"$CXX" "${FLAGS[@]}" \
+    -I"$BUILD" \
+    tests/native/native_mixed_test.cpp \
+    core/recompilation/native_memory_helper.cpp \
+    "$BUILD/native_mixed.o" \
+    -o "$BUILD/native_mixed_test"
+
+"$BUILD/native_mixed_test"
+
+SUITES=$((SUITES + 1))
+
+echo "[PASSOU] native_mixed"
+echo
+
 echo "===== native_chain ====="
 
 "$CXX" "${FLAGS[@]}" \
